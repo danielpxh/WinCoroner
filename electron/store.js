@@ -1,0 +1,107 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { app } = require('electron');
+
+/**
+ * Tiny JSON-file persistence for settings and run history.
+ * Stored in the per-user app data directory so it survives reinstalls
+ * and never needs write access to Program Files.
+ */
+
+const DEFAULT_SETTINGS = {
+  rangeDays: 30,
+  autoRun: {
+    enabled: true,
+    // 24h clock, local time, format "HH:mm"
+    time: '09:00'
+  },
+  exportDir: null, // resolved lazily to <userData>/reports
+  lastRunAt: null,
+  runOnLaunch: false
+};
+
+class Store {
+  constructor() {
+    this.dir = app.getPath('userData');
+    this.settingsPath = path.join(this.dir, 'settings.json');
+    this.historyPath = path.join(this.dir, 'history.json');
+    this._settings = this._readJson(this.settingsPath, DEFAULT_SETTINGS);
+    // merge in any newly-added defaults
+    this._settings = Object.assign({}, DEFAULT_SETTINGS, this._settings);
+    if (!this._settings.exportDir) {
+      this._settings.exportDir = path.join(this.dir, 'reports');
+    }
+    this._history = this._readJson(this.historyPath, []);
+    this._ensureDir(this._settings.exportDir);
+  }
+
+  _ensureDir(p) {
+    try {
+      fs.mkdirSync(p, { recursive: true });
+    } catch (_) {
+      /* ignore */
+    }
+  }
+
+  _readJson(file, fallback) {
+    try {
+      const raw = fs.readFileSync(file, 'utf8');
+      return JSON.parse(raw);
+    } catch (_) {
+      return JSON.parse(JSON.stringify(fallback));
+    }
+  }
+
+  _writeJson(file, data) {
+    try {
+      fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
+      return true;
+    } catch (err) {
+      console.error('Store write failed:', file, err);
+      return false;
+    }
+  }
+
+  getSettings() {
+    return JSON.parse(JSON.stringify(this._settings));
+  }
+
+  setSettings(patch) {
+    this._settings = Object.assign({}, this._settings, patch || {});
+    if (!this._settings.exportDir) {
+      this._settings.exportDir = path.join(this.dir, 'reports');
+    }
+    this._ensureDir(this._settings.exportDir);
+    this._writeJson(this.settingsPath, this._settings);
+    return this.getSettings();
+  }
+
+  getHistory() {
+    return JSON.parse(JSON.stringify(this._history));
+  }
+
+  /**
+   * Record a completed run. Keeps the newest 200 entries.
+   * @param {object} entry { id, at, verdict, summary, files }
+   */
+  addHistory(entry) {
+    this._history.unshift(entry);
+    if (this._history.length > 200) {
+      this._history = this._history.slice(0, 200);
+    }
+    this._writeJson(this.historyPath, this._history);
+    this._settings.lastRunAt = entry.at;
+    this._writeJson(this.settingsPath, this._settings);
+    return this.getHistory();
+  }
+
+  clearHistory() {
+    this._history = [];
+    this._writeJson(this.historyPath, this._history);
+    return [];
+  }
+}
+
+module.exports = { Store, DEFAULT_SETTINGS };

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'self';" />
+  <title>WinCoroner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">⟡</div>
+        <div class="brand-text">
+          <div class="brand-name">WinCoroner</div>
+          <div class="brand-sub">diagnostics</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-ico">▦</span> Dashboard</button>
+        <button class="nav-item" data-view="crashes"><span class="nav-ico">💀</span> Crashes</button>
+        <button class="nav-item" data-view="events"><span class="nav-ico">▤</span> Events</button>
+        <button class="nav-item" data-view="hardware"><span class="nav-ico">⚙</span> Hardware</button>
+        <button class="nav-item" data-view="history"><span class="nav-ico">🕑</span> History</button>
+        <button class="nav-item" data-view="settings"><span class="nav-ico">⚙</span> Settings</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="sched-card">
+          <div class="sched-label">Next auto-run</div>
+          <div class="sched-time" id="nextFire">—</div>
+        </div>
+        <button class="run-btn" id="runBtn">
+          <span class="run-btn-dot"></span>
+          <span id="runBtnLabel">Run scan now</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ── -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="viewTitle">Dashboard</h1>
+          <span class="verdict-chip" id="verdictChip">No data yet</span>
+        </div>
+        <div class="topbar-right">
+          <span class="meta" id="lastRunMeta">Never run</span>
+          <button class="ghost-btn" id="openReportsBtn">📁 Reports folder</button>
+        </div>
+      </header>
+
+      <!-- progress strip -->
+      <div class="progress-strip" id="progressStrip" hidden>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Working…</div>
+      </div>
+
+      <div class="scroll">
+        <!-- ══ DASHBOARD ══ -->
+        <section class="view active" id="view-dashboard">
+          <div class="stat-grid" id="statGrid">
+            <div class="stat"><div class="stat-n crit" id="statBsod">—</div><div class="stat-l">BSOD crashes</div></div>
+            <div class="stat"><div class="stat-n crit" id="statWhea">—</div><div class="stat-l">WHEA faults</div></div>
+            <div class="stat"><div class="stat-n warn" id="statCrit">—</div><div class="stat-l">Critical events</div></div>
+            <div class="stat"><div class="stat-n" id="statDumps">—</div><div class="stat-l">Minidumps</div></div>
+            <div class="stat"><div class="stat-n" id="statDisks">—</div><div class="stat-l">Unhealthy disks</div></div>
+            <div class="stat"><div class="stat-n" id="statDevs">—</div><div class="stat-l">Problem devices</div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Findings</span></div>
+            <ul class="findings" id="findings">
+              <li class="placeholder">Run a scan to generate findings.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Live log</span><button class="mini-btn" id="clearLog">clear</button></div>
+            <pre class="logbox" id="logbox"></pre>
+          </div>
+        </section>
+
+        <!-- ══ CRASHES ══ -->
+        <section class="view" id="view-crashes">
+          <div class="card">
+            <div class="card-head"><span>Blue-screen crashes (BugCheck 1001)</span></div>
+            <div class="table-wrap">
+              <table id="bsodTable"><thead><tr><th>Time</th><th>Stop code</th><th>Dump file</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head"><span>Stop-code frequency</span></div>
+              <div class="table-wrap">
+                <table id="freqTable"><thead><tr><th>Code</th><th>Count</th></tr></thead><tbody></tbody></table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span>Minidump files</span></div>
+              <div class="table-wrap">
+                <table id="dumpTable"><thead><tr><th>Name</th><th>Written</th><th>Size</th></tr></thead><tbody></tbody></table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══ EVENTS ══ -->
+        <section class="view" id="view-events">
+          <div class="card">
+            <div class="card-head"><span>WHEA hardware errors</span></div>
+            <div class="table-wrap">
+              <table id="wheaTable" class="evt-table"><thead><tr><th class="c-time">Time</th><th class="c-sev">Severity</th><th>Message</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span>Critical &amp; error events</span></div>
+            <div class="table-wrap">
+              <table id="critTable" class="evt-table"><thead><tr><th class="c-time">Time</th><th class="c-log">Log</th><th class="c-lvl">Level</th><th class="c-id">ID</th><th class="c-prov">Provider</th><th>Message</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══ HARDWARE ══ -->
+        <section class="view" id="view-hardware">
+          <div class="card">
+            <div class="card-head"><span>System</span></div>
+            <div class="sysgrid" id="sysGrid"><div class="placeholder">No data yet.</div></div>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-head"><span>Disk health (SMART)</span></div>
+              <div class="table-wrap">
+                <table id="diskTable"><thead><tr><th>Drive</th><th>Type</th><th>Health</th><th>Size</th></tr></thead><tbody></tbody></table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><span>Memory modules</span></div>
+              <div class="table-wrap">
+                <table id="memTable"><thead><tr><th>Bank</th><th>Maker</th><th>Size</th><th>Speed</th></tr></thead><tbody></tbody></table>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span>Problem devices</span></div>
+            <div class="table-wrap">
+              <table id="devTable"><thead><tr><th>Status</th><th>Class</th><th>Device</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══ HISTORY ══ -->
+        <section class="view" id="view-history">
+          <div class="card">
+            <div class="card-head"><span>Run history</span><button class="mini-btn danger" id="clearHistory">clear all</button></div>
+            <div class="history-list" id="historyList">
+              <div class="placeholder">No runs recorded yet.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══ SETTINGS ══ -->
+        <section class="view" id="view-settings">
+          <div class="card">
+            <div class="card-head"><span>Scan</span></div>
+            <div class="form">
+              <label class="field">
+                <span class="field-label">Look-back window (days)</span>
+                <input type="number" id="rangeDays" min="1" max="365" />
+                <span class="field-hint">How far back event logs are queried.</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Daily auto-run</span></div>
+            <div class="form">
+              <label class="field toggle-field">
+                <span class="field-label">Enable daily auto-run</span>
+                <input type="checkbox" id="autoEnabled" class="switch" />
+              </label>
+              <label class="field">
+                <span class="field-label">Run every day at</span>
+                <input type="time" id="autoTime" />
+                <span class="field-hint">If the app was closed past this time, it catches up on next launch.</span>
+              </label>
+              <label class="field toggle-field">
+                <span class="field-label">Also run once on app launch</span>
+                <input type="checkbox" id="runOnLaunch" class="switch" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span>Reports</span></div>
+            <div class="form">
+              <label class="field">
+                <span class="field-label">Export folder</span>
+                <div class="path-row">
+                  <input type="text" id="exportDir" readonly />
+                  <button class="ghost-btn" id="chooseDir">Change…</button>
+                  <button class="ghost-btn" id="openDir">Open</button>
+                </div>
+                <span class="field-hint">Each run writes an HTML report, a JSON dump, and CSV exports here.</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="save-row">
+            <button class="run-btn solid" id="saveSettings">Save settings</button>
+            <span class="save-note" id="saveNote"></span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
