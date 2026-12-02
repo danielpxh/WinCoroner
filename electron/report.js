@@ -112,7 +112,12 @@ function buildHtml(report) {
 <title>WinCoroner Report — ${esc(fmtDate(report.generatedAt))}</title>
 <style>
   :root{--bg:#0a0c10;--surface:#12161c;--surface2:#1a2029;--border:#2a313c;--text:#e6edf3;--muted:#8b949e;--accent:#7c9cff;--mono:'JetBrains Mono','Cascadia Code','Consolas',monospace;--sans:'Inter','Segoe UI',system-ui,sans-serif;}
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:#5a4fc2 transparent}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(124,156,255,.55),rgba(90,79,194,.55));border:3px solid transparent;background-clip:padding-box;border-radius:8px;min-height:36px}
+  ::-webkit-scrollbar-thumb:hover{background:#7c9cff;background-clip:padding-box}
   body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.55;padding:32px;max-width:1100px;margin:0 auto;-webkit-font-smoothing:antialiased}
   h1{font-size:22px;letter-spacing:-.4px;display:flex;align-items:center;gap:12px}
   h2{font-size:15px;margin:28px 0 10px;color:var(--accent);text-transform:uppercase;letter-spacing:.6px;font-weight:700}

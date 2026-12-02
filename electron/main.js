@@ -11,6 +11,23 @@ const { Scheduler } = require('./scheduler');
 
 const isDev = process.argv.includes('--dev');
 
+/**
+ * Resolve a bundled build asset (icon, etc.) in both dev and packaged builds.
+ * In dev the files live in <appPath>/build; when packaged they sit alongside
+ * the app resources.
+ */
+function assetPath(file) {
+  const candidates = [
+    path.join(app.getAppPath(), 'build', file),
+    path.join(process.resourcesPath || '', 'build', file),
+    path.join(__dirname, '..', 'build', file)
+  ];
+  for (const c of candidates) {
+    try { if (c && fs.existsSync(c)) return c; } catch (_) { /* ignore */ }
+  }
+  return candidates[0];
+}
+
 let mainWindow = null;
 let tray = null;
 let store = null;
@@ -84,6 +101,7 @@ function createWindow() {
     backgroundColor: '#0a0c10',
     show: false,
     title: 'WinCoroner',
+    icon: assetPath('icon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -111,11 +129,11 @@ function createWindow() {
 }
 
 function trayIcon() {
-  // A tiny inline icon so the app runs without external asset files.
-  const png = nativeImage.createFromDataURL(
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAS0lEQVR42mNgGAWjYBSMglEwCkbBKBgFo2AUjIJRMApGwSgYBaNgFIyCUTAKRsEoGAWjYBSMglEwCkbBKBgFo2AUjIJRMAqGLgAAlKMB9Xr0rQkAAAAASUVORK5CYII='
-  );
-  return png;
+  // Use the branded tray PNG; fall back to the ICO, then to an empty image.
+  let img = nativeImage.createFromPath(assetPath('tray.png'));
+  if (img.isEmpty()) img = nativeImage.createFromPath(assetPath('icon.ico'));
+  if (!img.isEmpty()) img = img.resize({ width: 16, height: 16 });
+  return img;
 }
 
 function createTray() {
