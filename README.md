@@ -1,115 +1,86 @@
-# WinCoroner 🩺
+# WinCoroner
 
-A Windows **BSOD & system-health post-mortem** desktop app. It autopsies crashes, scans event logs and hardware, runs **automatically every day**, and generates **viewable reports** (HTML + JSON + CSV) you can open any time.
+A Windows desktop app that runs every day, diagnoses blue-screen crashes and hardware faults, and writes reports you can actually read.
 
-Built with **Electron** — it's a real desktop app, exportable as source and packageable into a Windows `.exe`.
+It reads the machine it runs on: BSOD events, minidumps, disk and memory health, driver problems, and the noisy corners of the event log. Then it boils all that down to a verdict (Healthy, Needs attention, or Critical) and a short list of findings in plain English. Nothing leaves your PC, and it never touches a thing: it only reads.
 
----
+The name is the idea. When something crashes, WinCoroner does the post-mortem.
 
-## What it does
+## What it looks at
 
-- **Live diagnostics** via a PowerShell engine (`scripts/diag.ps1`) covering:
-  - Blue-screen BugCheck events (Event ID 1001) with stop codes & dump paths
-  - Stop-code frequency ranking
-  - Minidump inventory (`C:\Windows\Minidump`)
-  - Kernel-Power dirty shutdowns (Event ID 41)
-  - WHEA hardware errors (CPU/PCIe/memory faults)
-  - Critical & error events (System + Application logs)
-  - Disk SMART health, problem devices, recent 3rd-party drivers
-  - RAM modules, reliability/stability score, system overview
-- **Daily auto-run** at a time you choose, with catch-up if the app was closed past the slot.
-- **Report export** — every run writes to your reports folder:
-  - `report.html` — a standalone, styled, viewable report
-  - `report.json` — the full structured data
-  - `bsod_events.csv` and `critical_events.csv`
-- **Verdict** per run: Healthy / Needs attention / Critical, with plain-language findings.
-- **Runs in the tray** so the daily schedule keeps working in the background.
-- **Modern carbon-dark UI** — woven carbon-fibre backdrop, hairline borders, electric-mint accent.
+The scan is a single PowerShell script, `scripts/diag.ps1`, that talks to WMI/CIM and the event log and prints one JSON blob. The app runs it and renders the result. It covers:
 
----
+- Blue-screen crashes: BugCheck events (ID 1001), their stop codes, and the dump files they left behind
+- Which stop code shows up most often
+- Minidumps sitting in `C:\Windows\Minidump`
+- Kernel-Power dirty shutdowns (ID 41) — the hard freezes and power cuts
+- WHEA errors, i.e. the CPU/PCIe/memory complaining at the hardware level
+- Critical and error entries from the System and Application logs
+- Disk SMART status, devices Windows flags as broken, and recently added third-party drivers
+- Installed RAM, the reliability score, and a basic system summary
 
-## Requirements
+## Running it daily
 
-- **Windows 10/11** (live scans use Windows PowerShell + WMI/CIM).
-- **[Node.js](https://nodejs.org/) 18+** and npm (to run from source or build the installer).
+Set a time in **Settings** and WinCoroner runs itself once a day. If the PC was off or the app was closed when that time came around, it catches up on the next launch instead of silently skipping the day. It stays in the system tray so the schedule keeps ticking without a window open.
 
-> Some probes return richer data when the app is launched **as Administrator** (e.g. full driver and event detail). It runs fine without elevation — just with less depth in a few areas.
+## Reports
 
----
+Every run drops a folder in `%APPDATA%\WinCoroner\reports\` named by timestamp. You get four files:
 
-## Run from source
+- `report.html` — a self-contained page you can open in any browser or hand to someone
+- `report.json` — everything the scan collected, structured
+- `bsod_events.csv` and `critical_events.csv` — for spreadsheets or scripts
+
+Point it somewhere else under **Settings → Reports → Export folder** if you prefer. Past runs live in the **History** tab, where you can reopen the HTML, load a run back into the app, or jump straight to its folder.
+
+## What you need
+
+- Windows 10 or 11 — the scan uses Windows PowerShell and WMI/CIM, so this is Windows-only.
+- [Node.js](https://nodejs.org/) 18+ and npm, if you're running from source or building the installer.
+
+Running the app as Administrator gets you fuller driver and event detail in a couple of spots. It works fine without it; you just see slightly less in those areas.
+
+## From source
 
 ```powershell
-# from the project root
 npm install
 npm start
 ```
 
-For development with DevTools open:
+`npm run dev` does the same thing with DevTools open.
 
-```powershell
-npm run dev
-```
-
----
-
-## Build a Windows executable
+## Building the .exe
 
 ```powershell
 npm install
 npm run build
 ```
 
-Output lands in `dist/`:
-- An **NSIS installer** (`WinCoroner Setup <version>.exe`)
-- A **portable** single-file `.exe`
+You'll find two things in `dist/`: an installer (`WinCoroner Setup <version>.exe`) and a one-file portable build (`WinCoroner <version>.exe`). Both carry the app icon. `npm run build:portable` makes just the portable one; `npm run pack` produces an unpacked folder for quick testing.
 
-Build only the portable `.exe`:
+A note on the build config: `signAndEditExecutable` is set to `false` in `package.json`. That's deliberate. With it on, electron-builder downloads a code-signing bundle whose archive contains macOS symlinks, and extracting those on Windows needs Administrator or Developer Mode — otherwise the build dies with "A required privilege is not held by the client." Turning it off skips signing entirely (fine for personal use) and lets the build run on a normal account. The trade-off: the intermediate `dist/win-unpacked/WinCoroner.exe` keeps the default Electron icon. The installer and portable builds you actually ship are unaffected. If you want signing and that unpacked icon, turn on Windows Developer Mode (Settings → Privacy & security → For developers) and flip the setting back.
 
-```powershell
-npm run build:portable
-```
+Since the app isn't code-signed, Windows SmartScreen may warn the first time someone runs it. That's normal for any unsigned app — click **More info → Run anyway**.
 
-Unpacked (no installer, for quick testing):
-
-```powershell
-npm run pack
-```
-
-Add your own icon at `build/icon.ico` to brand the executable (optional — a default is used otherwise).
-
----
-
-## Where reports are saved
-
-By default: `%APPDATA%\WinCoroner\reports\report_<timestamp>\`
-
-Change it in **Settings → Reports → Export folder**. Open any past run from the **History** tab (open the HTML, reload it into the app, or jump to its folder).
-
----
-
-## Project layout
+## Layout
 
 ```
 WinCoroner/
 ├── package.json            Electron + electron-builder config
-├── scripts/diag.ps1        PowerShell diagnostic engine (emits JSON)
+├── scripts/diag.ps1        the PowerShell scan (prints JSON)
 ├── electron/
-│   ├── main.js             App lifecycle, window, tray, IPC, run orchestration
-│   ├── preload.js          Secure contextBridge API
-│   ├── diagnostics.js      Spawns PowerShell, parses JSON
-│   ├── report.js           HTML/JSON/CSV report generation
-│   ├── scheduler.js        Daily auto-run (self-correcting, with catch-up)
-│   └── store.js            Settings + run-history persistence
+│   ├── main.js             window, tray, scheduling, running the scan
+│   ├── preload.js          the locked-down bridge to the UI
+│   ├── diagnostics.js      runs PowerShell, parses its JSON
+│   ├── report.js           builds the HTML/JSON/CSV reports
+│   ├── scheduler.js        the daily timer, with catch-up
+│   └── store.js            settings and run history on disk
 └── renderer/
-    ├── index.html          UI shell
-    ├── styles.css          Carbon-dark theme
-    └── app.js              UI logic
+    ├── index.html          the UI
+    ├── styles.css          the dark carbon theme
+    └── app.js              the UI logic
 ```
 
----
+## A few things worth knowing
 
-## Notes & safety
-
-- WinCoroner is **read-only / diagnostic**. The bundled engine only *reads* event logs and hardware status; it does not modify the system, run repairs, or change settings. Repair actions (SFC, DISM, chkdsk, Driver Verifier, etc.) are intentionally left to you to run deliberately in an elevated terminal.
-- All data stays local. Nothing is uploaded anywhere.
+WinCoroner is read-only. The scan reads logs and status and nothing more — it won't run `sfc`, `DISM`, `chkdsk`, Driver Verifier, or any other repair. Those are deliberately left for you to run yourself, on purpose, in an elevated terminal. And everything stays on your machine; the app has no network calls and uploads nothing.
