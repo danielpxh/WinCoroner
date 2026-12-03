@@ -31,9 +31,25 @@ contextBridge.exposeInMainWorld('coroner', {
   // platform
   platformInfo: () => ipcRenderer.invoke('platform:info'),
 
+  // app / version
+  appVersion: () => ipcRenderer.invoke('app:version'),
+
+  // display mode + resolutions
+  getResolutions: () => ipcRenderer.invoke('display:resolutions'),
+  applyDisplay: (display) => ipcRenderer.invoke('display:apply', display),
+
+  // frameless window controls
+  winMinimize: () => ipcRenderer.invoke('window:minimize'),
+  winMaximizeToggle: () => ipcRenderer.invoke('window:maximizeToggle'),
+  winClose: () => ipcRenderer.invoke('window:close'),
+  winIsMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+
   // events (main → renderer)
   on: (channel, cb) => {
-    const allowed = ['log', 'run:state', 'run:progress', 'run:done', 'run:error'];
+    const allowed = [
+      'log', 'run:state', 'run:progress', 'run:done', 'run:error',
+      'window:state', 'display:mode'
+    ];
     if (!allowed.includes(channel)) return () => {};
     const listener = (_e, payload) => cb(payload);
     ipcRenderer.on(channel, listener);

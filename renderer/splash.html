@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; script-src 'self';" />
+  <title>WinCoroner</title>
+  <style>
+    @font-face { font-family:'Inter'; font-weight:800; src:url('fonts/inter-800.woff2') format('woff2'); }
+    @font-face { font-family:'Inter'; font-weight:500; src:url('fonts/inter-500.woff2') format('woff2'); }
+    @font-face { font-family:'JetBrains Mono'; font-weight:500; src:url('fonts/jbmono-500.woff2') format('woff2'); }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: transparent; }
+
+    .splash {
+      height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 22px;
+      border-radius: 16px;
+      background:
+        radial-gradient(120% 90% at 50% 0%, #1a1740, #0a0c10 60%),
+        #0a0c10;
+      border: 1px solid #2a2660;
+      box-shadow: 0 0 60px rgba(138,124,255,.22), inset 0 0 1px rgba(255,255,255,.08);
+      color: #e8eef6;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+
+    .mark {
+      width: 84px; height: 84px; border-radius: 22px;
+      display: grid; place-items: center; font-size: 46px; color: #a99bff;
+      background: radial-gradient(120% 120% at 30% 20%, #241f52, #0e0b22);
+      border: 1px solid #5a4fc2;
+      box-shadow: 0 0 34px rgba(138,124,255,.3), inset 0 0 18px rgba(138,124,255,.1);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 28px rgba(138,124,255,.25), inset 0 0 18px rgba(138,124,255,.1); }
+      50%      { box-shadow: 0 0 46px rgba(138,124,255,.5),  inset 0 0 22px rgba(138,124,255,.18); }
+    }
+
+    .name { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+    .name span { color: #8a7cff; }
+    .ver { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #6b7686; letter-spacing: 1px; margin-top: -14px; }
+
+    .bar { width: 240px; height: 4px; border-radius: 3px; background: #1c222c; overflow: hidden; position: relative; }
+    .bar::after {
+      content: ''; position: absolute; inset: 0; width: 40%;
+      background: linear-gradient(90deg, transparent, #8a7cff, transparent);
+      animation: slide 1.15s ease-in-out infinite;
+    }
+    @keyframes slide { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+
+    .msg { font-size: 12px; color: #828d9e; font-weight: 500; letter-spacing: .3px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="splash">
+    <div class="mark">⟡</div>
+    <div class="name">Win<span>Coroner</span></div>
+    <div class="ver" id="ver">v—</div>
+    <div class="bar"></div>
+    <div class="msg" id="msg">Starting up…</div>
+  </div>
+  <script src="splash.js"></script>
+</body>
+</html>

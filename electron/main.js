@@ -29,10 +29,54 @@ function assetPath(file) {
 }
 
 let mainWindow = null;
+let splashWindow = null;
 let tray = null;
 let store = null;
 let scheduler = null;
 let runInProgress = false;
+
+/**
+ * Apply a display mode to the main window. Called on launch and whenever the
+ * user changes the Display setting.
+ *   maximized  — framed window filling the work area
+ *   windowed   — framed window at the saved resolution, centered
+ *   fullscreen — true OS fullscreen (covers the taskbar)
+ *   borderless — frameless window sized to the whole screen (pro / kiosk look)
+ */
+function applyDisplayMode(win, display) {
+  if (!win || win.isDestroyed()) return;
+  const mode = (display && display.mode) || 'maximized';
+
+  // Always leave fullscreen first so transitions are clean.
+  if (win.isFullScreen()) win.setFullScreen(false);
+
+  const { screen } = require('electron');
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const full = screen.getPrimaryDisplay().size;
+
+  switch (mode) {
+    case 'windowed': {
+      if (win.isMaximized()) win.unmaximize();
+      const w = Math.min(display.width || 1240, full.width);
+      const h = Math.min(display.height || 820, full.height);
+      win.setSize(w, h);
+      win.center();
+      break;
+    }
+    case 'fullscreen':
+      win.setFullScreen(true);
+      break;
+    case 'borderless':
+      // Frameless window covering the full screen (set at creation via `frame`).
+      if (win.isMaximized()) win.unmaximize();
+      win.setBounds({ x: 0, y: 0, width: full.width, height: full.height });
+      break;
+    case 'maximized':
+    default:
+      win.maximize();
+      break;
+  }
+}
 
 function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -92,16 +136,51 @@ async function performRun(trigger) {
   }
 }
 
+function createSplash() {
+  splashWindow = new BrowserWindow({
+    width: 420,
+    height: 300,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  });
+  splashWindow.loadFile(path.join(__dirname, '..', 'renderer', 'splash.html'));
+  splashWindow.once('ready-to-show', () => splashWindow.show());
+  splashWindow.on('closed', () => { splashWindow = null; });
+}
+
+function closeSplash() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close();
+  }
+}
+
 function createWindow() {
+  const settings = store.getSettings();
+  const display = settings.display || { mode: 'maximized', width: 1240, height: 820 };
+
   mainWindow = new BrowserWindow({
-    width: 1240,
-    height: 820,
+    width: display.width || 1240,
+    height: display.height || 820,
     minWidth: 940,
     minHeight: 640,
     backgroundColor: '#0a0c10',
     show: false,
     title: 'WinCoroner',
     icon: assetPath('icon.ico'),
+    frame: false,          // borderless — custom titlebar lives in the renderer
+    titleBarStyle: 'hidden',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -113,16 +192,29 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
-  // Open maximized (fills the screen) on launch. The width/height above
-  // become the restore size if the user un-maximizes.
+  // Hold the main window hidden behind the splash until its content is ready,
+  // then apply the saved display mode, reveal it, and dismiss the splash.
   mainWindow.once('ready-to-show', () => {
-    mainWindow.maximize();
-    mainWindow.show();
+    // small, deliberate beat so the splash is actually seen
+    setTimeout(() => {
+      applyDisplayMode(mainWindow, display);
+      mainWindow.show();
+      mainWindow.focus();
+      closeSplash();
+      // tell the renderer the current mode so the UI reflects it
+      send('display:mode', display.mode);
+    }, 1100);
   });
 
   if (isDev) {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   }
+
+  // Keep the window-maximized state in sync with the custom titlebar button.
+  mainWindow.on('maximize', () => send('window:state', { maximized: true }));
+  mainWindow.on('unmaximize', () => send('window:state', { maximized: false }));
+  mainWindow.on('enter-full-screen', () => send('window:state', { fullscreen: true }));
+  mainWindow.on('leave-full-screen', () => send('window:state', { fullscreen: false }));
 
   // Keep running in tray on close instead of quitting.
   mainWindow.on('close', (e) => {
@@ -222,6 +314,34 @@ function registerIpc() {
     platform: process.platform,
     supported: process.platform === 'win32'
   }));
+
+  // App version (for the splash and the window badge).
+  ipcMain.handle('app:version', () => app.getVersion());
+
+  // Available windowed-mode resolution presets.
+  ipcMain.handle('display:resolutions', () => {
+    try { return require('./store').RESOLUTIONS; } catch (_) { return []; }
+  });
+
+  // Current window state, so the titlebar renders the right maximize/restore glyph.
+  ipcMain.handle('window:isMaximized', () => !!(mainWindow && mainWindow.isMaximized()));
+
+  // Custom titlebar window controls (needed because the window is frameless).
+  ipcMain.handle('window:minimize', () => { if (mainWindow) mainWindow.minimize(); });
+  ipcMain.handle('window:maximizeToggle', () => {
+    if (!mainWindow) return false;
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+    return mainWindow.isMaximized();
+  });
+  ipcMain.handle('window:close', () => { if (mainWindow) mainWindow.close(); });
+
+  // Apply (and persist) a display mode / resolution from the Settings screen.
+  ipcMain.handle('display:apply', (_e, display) => {
+    const next = store.setSettings({ display });
+    applyDisplayMode(mainWindow, next.display);
+    return next;
+  });
 }
 
 // ── App lifecycle ─────────────────────────────────────────────────────────
@@ -247,6 +367,7 @@ if (!gotLock) {
     });
 
     registerIpc();
+    createSplash();
     createWindow();
     createTray();
     scheduler.start();

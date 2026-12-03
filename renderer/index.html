@@ -8,6 +8,26 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- ── CUSTOM TITLEBAR (frameless window) ── -->
+  <div class="titlebar" id="titlebar">
+    <div class="tb-left">
+      <span class="tb-mark">⟡</span>
+      <span class="tb-title">WinCoroner</span>
+      <span class="tb-ver" id="tbVersion">v—</span>
+    </div>
+    <div class="tb-controls">
+      <button class="tb-btn" id="winMin" title="Minimize" aria-label="Minimize">
+        <svg width="11" height="11" viewBox="0 0 11 11"><rect x="1.5" y="5" width="8" height="1.2" fill="currentColor"/></svg>
+      </button>
+      <button class="tb-btn" id="winMax" title="Maximize" aria-label="Maximize">
+        <svg id="winMaxIcon" width="11" height="11" viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="tb-btn tb-close" id="winClose" title="Close" aria-label="Close">
+        <svg width="11" height="11" viewBox="0 0 11 11"><path d="M1.8 1.8 L9.2 9.2 M9.2 1.8 L1.8 9.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
   <div class="app">
     <!-- ── SIDEBAR ── -->
     <aside class="sidebar">
@@ -164,6 +184,27 @@
 
         <!-- ══ SETTINGS ══ -->
         <section class="view" id="view-settings">
+          <div class="card">
+            <div class="card-head"><span>Display</span></div>
+            <div class="form">
+              <label class="field">
+                <span class="field-label">Window mode</span>
+                <div class="seg" id="displayMode">
+                  <button type="button" class="seg-btn" data-mode="borderless">Borderless</button>
+                  <button type="button" class="seg-btn" data-mode="maximized">Maximized</button>
+                  <button type="button" class="seg-btn" data-mode="windowed">Windowed</button>
+                  <button type="button" class="seg-btn" data-mode="fullscreen">Fullscreen</button>
+                </div>
+                <span class="field-hint">Borderless gives a clean, frameless look. Changes apply instantly.</span>
+              </label>
+              <label class="field" id="resolutionField">
+                <span class="field-label">Resolution (windowed)</span>
+                <select id="resolution"></select>
+                <span class="field-hint">Window size used in Windowed mode.</span>
+              </label>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-head"><span>Scan</span></div>
             <div class="form">

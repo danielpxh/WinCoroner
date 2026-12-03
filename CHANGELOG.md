@@ -13,6 +13,16 @@ and the project uses [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PA
 
 Nothing yet.
 
+## [1.4.0] - 2026-12-03
+
+### Added
+- Branded loading splash on launch that shows the version and dismisses once the main window is ready.
+- Version number displayed in the window titlebar (and on the splash).
+- Display settings: choose Borderless, Maximized, Windowed, or Fullscreen, plus a windowed resolution preset. Changes apply instantly and persist.
+
+### Changed
+- The main window is now frameless (borderless) with a custom titlebar — drag region plus minimize, maximize/restore, and close controls — for a cleaner, more professional look. The maximize glyph reflects the real window state.
+
 ## [1.3.0] - 2026-12-03
 
 ### Added
@@ -48,7 +58,8 @@ Nothing yet.
 - Dark carbon UI with run history and settings.
 - Windows packaging via electron-builder (NSIS installer + portable `.exe`).
 
-[Unreleased]: https://example.com/wincoroner/compare/v1.3.0...HEAD
+[Unreleased]: https://example.com/wincoroner/compare/v1.4.0...HEAD
+[1.4.0]: https://example.com/wincoroner/compare/v1.3.0...v1.4.0
 [1.3.0]: https://example.com/wincoroner/compare/v1.2.0...v1.3.0
 [1.2.0]: https://example.com/wincoroner/compare/v1.1.1...v1.2.0
 [1.1.1]: https://example.com/wincoroner/compare/v1.1.0...v1.1.1

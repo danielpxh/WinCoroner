@@ -195,7 +195,63 @@ async function loadSettings() {
   $('#runOnLaunch').checked = !!s.runOnLaunch;
   $('#exportDir').value = s.exportDir || '';
   if (s.lastRunAt) $('#lastRunMeta').textContent = 'Last run ' + fmt(s.lastRunAt);
+  await loadDisplaySettings(s.display || { mode: 'maximized', width: 1240, height: 820 });
 }
+
+// ── display settings ──────────────────────────────────────────────────────
+let currentDisplay = { mode: 'maximized', width: 1240, height: 820 };
+
+async function loadDisplaySettings(display) {
+  currentDisplay = Object.assign({ mode: 'maximized', width: 1240, height: 820 }, display);
+
+  // populate resolution <select> from the main-process preset list
+  const sel = $('#resolution');
+  if (sel && !sel.dataset.filled) {
+    const presets = await coroner.getResolutions();
+    sel.innerHTML = presets
+      .map((r) => `<option value="${r.width}x${r.height}">${esc(r.label)}</option>`)
+      .join('');
+    sel.dataset.filled = '1';
+  }
+  if (sel) {
+    const val = `${currentDisplay.width}x${currentDisplay.height}`;
+    // if the saved size isn't a preset, add it so it shows selected
+    if (![...sel.options].some((o) => o.value === val)) {
+      const o = document.createElement('option');
+      o.value = val; o.textContent = `${currentDisplay.width} × ${currentDisplay.height}`;
+      sel.appendChild(o);
+    }
+    sel.value = val;
+  }
+  reflectDisplayMode(currentDisplay.mode);
+}
+
+function reflectDisplayMode(mode) {
+  $$('#displayMode .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+  // resolution only matters in windowed mode
+  $('#resolutionField').classList.toggle('disabled', mode !== 'windowed');
+}
+
+async function applyDisplay(patch) {
+  currentDisplay = Object.assign({}, currentDisplay, patch);
+  reflectDisplayMode(currentDisplay.mode);
+  await coroner.applyDisplay(currentDisplay);
+}
+
+$$('#displayMode .seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyDisplay({ mode: btn.dataset.mode });
+    toast('Window mode: ' + btn.textContent);
+  });
+});
+
+$('#resolution').addEventListener('change', (e) => {
+  const [w, h] = e.target.value.split('x').map((n) => parseInt(n, 10));
+  if (w && h) {
+    applyDisplay({ width: w, height: h, mode: 'windowed' });
+    toast('Resolution set to ' + e.target.value.replace('x', ' × '));
+  }
+});
 
 $('#saveSettings').addEventListener('click', async () => {
   const patch = {
@@ -268,8 +324,43 @@ coroner.on('run:done', async ({ report }) => {
 
 coroner.on('run:error', ({ message }) => { toast(message, true); });
 
+// ── frameless titlebar controls ───────────────────────────────────────────
+$('#winMin').addEventListener('click', () => coroner.winMinimize());
+$('#winClose').addEventListener('click', () => coroner.winClose());
+$('#winMax').addEventListener('click', async () => {
+  await coroner.winMaximizeToggle();
+});
+
+// swap the maximize glyph between "maximize" (single square) and "restore"
+// (two overlapping squares) to mirror the real window state
+function setMaxIcon(maximized) {
+  const el = $('#winMaxIcon');
+  if (!el) return;
+  el.innerHTML = maximized
+    ? '<rect x="1.5" y="3" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="3.5" y="1.5" width="6" height="6" fill="none" stroke="currentColor" stroke-width="1.1"/>'
+    : '<rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+}
+
+coroner.on('window:state', (st) => {
+  if (st && typeof st.maximized === 'boolean') setMaxIcon(st.maximized);
+});
+
+coroner.on('display:mode', (mode) => {
+  // keep the Settings UI in sync if the mode was applied at launch
+  if (mode) { currentDisplay.mode = mode; reflectDisplayMode(mode); }
+});
+
 // ── boot ─────────────────────────────────────────────────────────────────
 (async function init() {
+  // version badge in the titlebar
+  try {
+    const v = await coroner.appVersion();
+    $('#tbVersion').textContent = 'v' + v;
+  } catch (_) { /* ignore */ }
+
+  // reflect initial maximize state on the titlebar button
+  try { setMaxIcon(await coroner.winIsMaximized()); } catch (_) { /* ignore */ }
+
   const info = await coroner.platformInfo();
   if (!info.supported) {
     toast('WinCoroner runs live diagnostics on Windows only. You can still view saved reports.', true);
