@@ -113,7 +113,12 @@ function createWindow() {
 
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
 
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  // Open maximized (fills the screen) on launch. The width/height above
+  // become the restore size if the user un-maximizes.
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.maximize();
+    mainWindow.show();
+  });
 
   if (isDev) {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
