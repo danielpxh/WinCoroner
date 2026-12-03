@@ -1,7 +1,7 @@
 {
   "name": "wincoroner",
   "productName": "WinCoroner",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "WinCoroner — a Windows BSOD & system-health post-mortem desktop app. Runs diagnostics daily, autopsies crashes, and exports viewable reports.",
   "author": "WinCoroner",
   "license": "MIT",
