@@ -145,7 +145,7 @@ function createTray() {
   const menu = Menu.buildFromTemplate([
     { label: 'Open WinCoroner', click: () => { if (mainWindow) { mainWindow.show(); mainWindow.focus(); } } },
     {
-      label: 'Run scan now',
+      label: 'Run Scan Now',
       click: () => { performRun('tray').catch(() => {}); }
     },
     { type: 'separator' },

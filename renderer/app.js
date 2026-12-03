@@ -161,9 +161,9 @@ async function renderHistory() {
         <div class="hist-sub">${esc(h.trigger || 'manual')} · ${esc(h.summary && h.summary.bsodCount || 0)} BSOD · ${esc(h.summary && h.summary.criticalCount || 0)} critical · verdict: ${esc(h.verdict)}</div>
       </div>
       <div class="hist-actions">
-        <button class="mini-btn" data-act="html" data-i="${i}">open report</button>
-        <button class="mini-btn" data-act="load" data-i="${i}">view in app</button>
-        <button class="mini-btn" data-act="folder" data-i="${i}">folder</button>
+        <button class="mini-btn" data-act="html" data-i="${i}">Open Report</button>
+        <button class="mini-btn" data-act="load" data-i="${i}">View In App</button>
+        <button class="mini-btn" data-act="folder" data-i="${i}">Folder</button>
       </div>
     </div>`).join('');
 
@@ -252,7 +252,7 @@ coroner.on('run:state', ({ running }) => {
   const btn = $('#runBtn');
   btn.disabled = running;
   btn.classList.toggle('running', running);
-  $('#runBtnLabel').textContent = running ? 'Running…' : 'Run scan now';
+  $('#runBtnLabel').textContent = running ? 'Running…' : 'Run Scan Now';
   $('#progressStrip').hidden = !running;
   if (!running) refreshNextFire();
 });

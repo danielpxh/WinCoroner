@@ -76,6 +76,28 @@ html, body { height: 100%; }
   background-clip: padding-box;
 }
 
+/* Internal scrollbars (inside scrollable panels) use a darker, muted thumb
+   so they recede instead of competing with the content. */
+.table-wrap, .logbox, .scroll { scrollbar-color: var(--surface3) transparent; }
+.table-wrap::-webkit-scrollbar-thumb,
+.logbox::-webkit-scrollbar-thumb,
+.scroll::-webkit-scrollbar-thumb {
+  background: var(--surface3);
+  background-clip: padding-box;
+}
+.table-wrap::-webkit-scrollbar-thumb:hover,
+.logbox::-webkit-scrollbar-thumb:hover,
+.scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--border);
+  background-clip: padding-box;
+}
+.table-wrap::-webkit-scrollbar-thumb:active,
+.logbox::-webkit-scrollbar-thumb:active,
+.scroll::-webkit-scrollbar-thumb:active {
+  background: var(--accent-dim);
+  background-clip: padding-box;
+}
+
 body {
   font-family: var(--sans);
   color: var(--text);
@@ -314,6 +336,9 @@ td {
   padding: 8px 14px; border-bottom: 1px solid var(--border-soft);
   vertical-align: top; user-select: text;
 }
+/* keep the last column clear of the vertical scrollbar so the Message /
+   Device text isn't crammed against (or hidden behind) the thumb */
+th:last-child, td:last-child { padding-right: 22px; }
 tr:hover td { background: var(--surface2); }
 td.mono, .mono { font-family: var(--mono); font-size: 11.5px; }
 td.crit, .crit { color: var(--crit); font-weight: 700; }
