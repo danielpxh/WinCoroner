@@ -1,0 +1,84 @@
+name: Release
+
+# Publishes a GitHub Release whenever a version tag is pushed, and can also be
+# run by hand against an existing tag to backfill older releases.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release (e.g. v1.3.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write   # needed to create the Release and upload assets
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      # For a tag push, checkout is already at the tag. For a manual backfill
+      # we check out the specific tag the user typed. Either way we fetch all
+      # history/tags so the release tooling and (if needed) main are available.
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve tag name
+        id: tag
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            echo "name=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Older tags predate the release tooling (helper script + CHANGELOG).
+      # Pull the current copies from the default branch so notes work for any
+      # tag, without disturbing the source tree we build from.
+      - name: Ensure release tooling is present
+        shell: bash
+        run: |
+          git fetch origin main --depth=1 || true
+          git checkout origin/main -- scripts/changelog-section.js CHANGELOG.md 2>/dev/null || true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        shell: bash
+        run: npm ci || npm install   # ci is strict; fall back for older tags
+
+      - name: Build Windows installer + portable exe
+        run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # no code signing in CI
+
+      - name: Extract release notes from CHANGELOG
+        id: notes
+        shell: bash
+        run: |
+          node scripts/changelog-section.js "${{ steps.tag.outputs.name }}" > RELEASE_NOTES.md
+          echo "---- notes ----"
+          cat RELEASE_NOTES.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: ${{ steps.tag.outputs.name }}
+          body_path: RELEASE_NOTES.md
+          files: |
+            dist/*.exe
+            dist/*.exe.blockmap
+            dist/latest.yml

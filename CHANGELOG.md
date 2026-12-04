@@ -13,6 +13,15 @@ and the project uses [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PA
 
 Nothing yet.
 
+## [1.4.1] - 2026-12-04
+
+### Added
+- GitHub Actions release workflow: pushing a `vX.Y.Z` tag now builds the Windows installer and portable exe on a runner and publishes a GitHub Release with the binaries attached and notes pulled from the changelog. Can also be run by hand to backfill existing tags.
+- `scripts/changelog-section.js` helper to extract a version's notes from `CHANGELOG.md`.
+
+### Changed
+- CHANGELOG compare/release links now point at the real repository.
+
 ## [1.4.0] - 2026-12-03
 
 ### Added
@@ -58,10 +67,11 @@ Nothing yet.
 - Dark carbon UI with run history and settings.
 - Windows packaging via electron-builder (NSIS installer + portable `.exe`).
 
-[Unreleased]: https://example.com/wincoroner/compare/v1.4.0...HEAD
-[1.4.0]: https://example.com/wincoroner/compare/v1.3.0...v1.4.0
-[1.3.0]: https://example.com/wincoroner/compare/v1.2.0...v1.3.0
-[1.2.0]: https://example.com/wincoroner/compare/v1.1.1...v1.2.0
-[1.1.1]: https://example.com/wincoroner/compare/v1.1.0...v1.1.1
-[1.1.0]: https://example.com/wincoroner/compare/v1.0.0...v1.1.0
-[1.0.0]: https://example.com/wincoroner/releases/tag/v1.0.0
+[Unreleased]: https://github.com/danielpxh/WinCoroner/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/danielpxh/WinCoroner/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/danielpxh/WinCoroner/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/danielpxh/WinCoroner/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/danielpxh/WinCoroner/compare/v1.1.1...v1.2.0
+[1.1.1]: https://github.com/danielpxh/WinCoroner/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/danielpxh/WinCoroner/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/danielpxh/WinCoroner/releases/tag/v1.0.0

@@ -32,6 +32,19 @@ When the report JSON gains a field, raise `schemaVersion` in `scripts/diag.ps1`.
    git push origin vX.Y.Z      # or: git push origin --tags
    ```
 
+That's it. Pushing the `vX.Y.Z` tag triggers the **Release** workflow
+(`.github/workflows/release.yml`), which builds the Windows installer and
+portable exe on a GitHub runner, reads the notes for that version out of
+`CHANGELOG.md`, and publishes a GitHub Release with the binaries attached.
+Make sure the CHANGELOG entry is in the tagged commit so the notes are correct.
+
+### Releasing an existing tag by hand
+
+To (re)publish a tag that's already pushed — e.g. to backfill old versions —
+run the workflow manually: GitHub → **Actions** → **Release** → **Run workflow**,
+and enter the tag (e.g. `v1.3.0`). The workflow pulls the release tooling and
+changelog from `main`, so it works even for tags created before this setup.
+
 ## For a MAJOR release
 
 Do everything above, plus:
